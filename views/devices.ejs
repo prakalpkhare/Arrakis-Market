@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <title>Arrakis Market | Archives</title>
+</head>
+
+<body class="bg-[#fdf6e3] text-stone-900" x-data="{ 
+        search: '', 
+        compareList: [], 
+        favorites: JSON.parse(localStorage.getItem('saved_tech') || '[]'),
+        userName: localStorage.getItem('op_name') || 'Guest'
+      }">
+
+  <nav class="bg-[#2d241e] p-4 text-white sticky top-0 z-50 shadow-xl border-b border-orange-900">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+      <div class="flex items-center gap-3">
+        <div class="bg-orange-600 p-2 rounded-lg italic font-black text-white">A</div>
+        <h1 class="text-xl font-black tracking-tighter uppercase">Arrakis <span class="text-orange-500">Market</span>
+        </h1>
+      </div>
+
+      <div class="flex items-center gap-3 w-full md:w-auto">
+        <input x-model="search" type="text" placeholder="Search brands, OS, or models..."
+          class="flex-1 md:w-80 bg-stone-900 rounded-full px-4 py-2 text-sm outline-none border border-stone-700 focus:border-orange-500 transition-all">
+
+        <div class="flex items-center gap-2 bg-stone-800 px-3 py-2 rounded-full border border-stone-700">
+          <span class="text-[10px] font-bold text-orange-400 uppercase tracking-widest" x-text="userName"></span>
+          <button @click="localStorage.removeItem('op_name'); location.reload()"
+            class="text-[9px] text-stone-500 hover:text-white underline">EXIT</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+  <div x-data="{ market: { status: 'Syncing...', usd_rate: 0 } }"
+    x-init="market = await (await fetch('/api/market-data')).json()"
+    class="max-w-7xl mx-auto px-6 py-2 flex justify-between items-center text-[10px] font-mono text-stone-500 uppercase tracking-widest bg-[#fdf6e3]">
+
+    <div class="flex items-center gap-2">
+      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_5px_#10b981]"></span>
+      <span>System Status: <span class="text-stone-800 font-bold" x-text="market.status"></span></span>
+    </div>
+
+    <div>
+      Global Exchange: <span class="text-orange-600 font-bold">1 INR = $<span
+          x-text="market.usd_rate.toFixed(4)"></span> USD</span>
+    </div>
+  </div>
+
+  <div class="max-w-7xl mx-auto p-4 md:p-8">
+    <div class="flex flex-wrap gap-4 mb-10">
+      <div class="bg-white px-6 py-4 rounded-3xl shadow-sm border border-orange-100">
+        <p class="text-[10px] font-bold text-stone-400 uppercase tracking-widest">Inventory Size</p>
+        <p class="text-2xl font-black">51 <span class="text-xs text-stone-400">Units</span></p>
+      </div>
+      <div class="bg-white px-6 py-4 rounded-3xl shadow-sm border border-orange-100 border-l-4 border-l-orange-500">
+        <p class="text-[10px] font-bold text-stone-400 uppercase tracking-widest">Saved Hardware</p>
+        <p class="text-2xl font-black text-orange-600" x-text="favorites.length"></p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+      <% devices.forEach(d=> { %>
+        <div x-show="'<%= d.model %> <%= d.brand %>'.toLowerCase().includes(search.toLowerCase())"
+          class="bg-white rounded-[2.5rem] p-6 shadow-sm border border-orange-50 hover:shadow-2xl transition-all group relative">
+
+          <button
+            @click="favorites.includes(<%= d.id %>) ? favorites = favorites.filter(i => i !== <%= d.id %>) : favorites.push(<%= d.id %>); localStorage.setItem('saved_tech', JSON.stringify(favorites))"
+            class="absolute top-5 right-5 z-10 transition-transform active:scale-75">
+            <svg class="w-6 h-6"
+              :class="favorites.includes(<%= d.id %>) ? 'fill-orange-500 stroke-orange-500' : 'fill-none stroke-stone-300'"
+              viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+            </svg>
+          </button>
+
+          <img src="/<%= d.image %>"
+            class="h-40 mx-auto object-contain mb-6 group-hover:scale-110 transition duration-500">
+
+          <div class="mb-4">
+            <span class="text-[10px] font-black text-orange-600 uppercase tracking-[0.2em]">
+              <%= d.brand %>
+            </span>
+            <h3 class="font-bold text-xl leading-tight text-stone-800">
+              <%= d.model %>
+            </h3>
+          </div>
+
+          <div class="flex flex-wrap gap-2 mb-6">
+            <span
+              class="text-[9px] font-bold bg-stone-100 text-stone-500 px-2 py-1 rounded-md uppercase tracking-tighter">
+              <%= d.os %>
+            </span>
+            <span
+              class="text-[9px] font-bold bg-orange-50 text-orange-600 px-2 py-1 rounded-md uppercase tracking-tighter">
+              <%= d.battery_mah %>mAh
+            </span>
+          </div>
+
+          <div class="flex justify-between items-center pt-5 border-t border-stone-50">
+            <div class="flex flex-col">
+              <span class="text-[9px] font-bold text-stone-400 uppercase">Acquisition</span>
+              <span class="font-black text-xl">₹<%= d.price.toLocaleString() %></span>
+            </div>
+
+            <div class="flex gap-2">
+              <button
+                @click="if(compareList.length < 2 && !compareList.includes(<%= d.id %>)) compareList.push(<%= d.id %>)"
+                :class="compareList.includes(<%= d.id %>) ? 'bg-orange-500' : 'bg-stone-200'"
+                class="p-3 rounded-xl transition text-white">
+                <svg class="w-4 h-4" :class="compareList.includes(<%= d.id %>) ? 'stroke-white' : 'stroke-stone-500'"
+                  fill="none" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                </svg>
+              </button>
+              <a href="/device/<%= d.id %>"
+                class="bg-stone-900 text-white p-3 rounded-xl hover:bg-orange-600 transition shadow-lg">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                </svg>
+              </a>
+            </div>
+          </div>
+        </div>
+        <% }) %>
+    </div>
+  </div>
+
+  <div x-show="compareList.length > 0"
+    class="fixed bottom-10 left-1/2 -translate-x-1/2 bg-[#2d241e] text-white px-8 py-4 rounded-[2rem] flex items-center gap-6 shadow-2xl z-50 border border-orange-600/50">
+    <div class="flex flex-col">
+      <span class="text-[10px] font-bold text-orange-500 uppercase tracking-widest">Comparison Engine</span>
+      <span class="text-sm font-black"><span x-text="compareList.length"></span>/2 Selected</span>
+    </div>
+    <div class="h-8 w-[1px] bg-stone-700"></div>
+    <button @click="compareList = []" class="text-xs hover:text-orange-500">Reset</button>
+    <a :href="'/compare/' + compareList.join(',')" x-show="compareList.length === 2"
+      class="bg-orange-600 px-6 py-3 rounded-2xl text-xs font-black uppercase hover:scale-105 transition">Analyze
+      Now</a>
+  </div>
+
+  <script>
+    // Simplified Account System
+    if (!localStorage.getItem('op_name')) {
+      const name = prompt("IDENTIFY YOURSELF, OPERATOR:", "Paul Atreides");
+      if (name) localStorage.setItem('op_name', name);
+      else localStorage.setItem('op_name', 'Guest');
+      window.location.reload();
+    }
+  </script>
+</body>
+
+</html>
